@@ -1,6 +1,8 @@
 // Parcours — main application (hash router + pages)
 (function () {
   const view = document.getElementById('view');
+  const nav = document.getElementById('nav');
+  const navToggle = document.getElementById('navToggle');
   const S = () => Store.state;
   const { esc, speakBtn } = Ex;
   const LEVELS = Store.LEVELS;
@@ -81,6 +83,23 @@
   }
 
   // ---------- Router ----------
+  navToggle.addEventListener('click', () => {
+    navToggle.setAttribute('aria-expanded', navToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('click', e => {
+    if (navToggle.getAttribute('aria-expanded') !== 'true') return;
+    if (!nav.contains(e.target) || e.target.closest('a')) {
+      navToggle.setAttribute('aria-expanded', 'false');
+      if (nav.contains(e.target)) navToggle.focus();
+    }
+  });
+  nav.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.focus();
+    }
+  });
+
   const routes = [
     [/^$/, dashboard], [/^welcome$/, welcome], [/^placement$/, placement],
     [/^course$/, course], [/^lesson\/([\w-]+)$/, lesson],
@@ -99,7 +118,11 @@
     if (!S().profile && !/^(welcome|placement|sync)/.test(path)) { location.hash = '#/welcome'; return; }
     const seg = path.split('/')[0] || 'dashboard';
     const navKey = { lesson: 'course', '': 'dashboard' }[seg] ?? seg;
-    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
+    navToggle.setAttribute('aria-expanded', 'false');
+    nav.querySelectorAll('[data-nav]').forEach(a => {
+      if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
     for (const [re, fn] of routes) {
       const m = path.match(re);
       if (m) { fn(...m.slice(1).map(x => x && decodeURIComponent(x))); updateBadges(); view.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
@@ -191,10 +214,12 @@
     const maxSkill = Math.max(10, ...skills.map(s => s[1]));
 
     view.innerHTML = `
-      <div class="poster"><span class="shape sh1"></span><span class="shape sh2"></span><span class="shape sh3"></span><span class="lvl">${p.level}</span>
-        <div class="eyebrow">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <div class="poster"><span class="shape sh1"></span><span class="shape sh2"></span><span class="shape sh3"></span>
+        <div class="poster-copy"><div class="eyebrow">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         <h1>${hello}, ${esc(p.name)}&nbsp;!</h1>
         <div class="sub">${(() => { const w = next && weekOf(next.id); return w ? `Week ${w.week} of ${SYLLABUS.length} · ${esc(w.theme)} — ${esc(w.goal)}` : 'Programme complete. Chapeau !'; })()}</div></div>
+        <span class="lvl">${p.level}</span>
+      </div>
 
       <div class="grid g4 mt">
         <div class="card stat"><div class="eyebrow">Streak</div><div class="num">${st.streak.last === Store.today() || st.streak.last === Store.today(new Date(Date.now() - 864e5)) ? st.streak.count : 0}</div><div class="muted small">best ${st.streak.best || 0} days</div></div>
