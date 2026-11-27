@@ -1,0 +1,12 @@
+{
+  "files.encoding": "utf8",
+  "editor.wordWrap": "on",
+  "files.exclude": { "**/*.tmp": true },
+  "cSpell.language": "en,fr",
+  "[markdown]": { "editor.quickSuggestions": { "other": false } },
+
+  // Go Live serves the app folder; the progress server (node server.js) saves to data/progress.json
+  "liveServer.settings.root": "/app",
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.ignoreFiles": ["**/data/**"]
+}

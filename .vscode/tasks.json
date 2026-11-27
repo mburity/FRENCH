@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start French platform",
+      "type": "shell",
+      "command": "node server.js",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "^x^" },
+        "background": { "activesBegin": ".", "beginsPattern": "Parcours", "endsPattern": "running" }
+      },
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Open French platform in browser",
+      "type": "shell",
+      "command": "start http://localhost:4321",
+      "windows": { "command": "start http://localhost:4321" },
+      "osx": { "command": "open http://localhost:4321" },
+      "linux": { "command": "xdg-open http://localhost:4321" },
+      "problemMatcher": []
+    }
+  ]
+}

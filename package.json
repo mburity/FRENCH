@@ -1,0 +1,9 @@
+{
+  "name": "french-parcours",
+  "version": "1.0.0",
+  "description": "Personal French learning platform: classes, homework, flashcards and practice from A1 to C1, with saved progress.",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  }
+}

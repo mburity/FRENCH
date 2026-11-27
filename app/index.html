@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parcours — French</title>
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#111111">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" id="nav">
+      <a class="brand" href="#/">
+        <img src="icons/logo.svg" alt="" width="34" height="34">
+        <span>Parcours</span>
+      </a>
+      <a href="#/" data-nav="dashboard"><span class="ico s-circle"></span><span>Today</span></a>
+      <a href="#/course" data-nav="course"><span class="ico s-square"></span><span>Classes</span></a>
+      <a href="#/homework" data-nav="homework"><span class="ico s-tri"></span><span>Homework</span><b class="badge" id="hwBadge"></b></a>
+      <a href="#/cards" data-nav="cards"><span class="ico s-cards"></span><span>Cards</span><b class="badge" id="cardBadge"></b></a>
+      <a href="#/vocab" data-nav="vocab"><span class="ico s-half"></span><span>Vocabulaire</span></a>
+      <a href="#/writing" data-nav="writing"><span class="ico s-bars"></span><span>Writing</span></a>
+      <a href="#/listening" data-nav="listening"><span class="ico s-ring"></span><span>Listening</span></a>
+      <a href="#/speaking" data-nav="speaking"><span class="ico s-quarter"></span><span>Speaking</span></a>
+      <a href="#/practice" data-nav="practice"><span class="ico s-diamond"></span><span>Grammar</span></a>
+      <a href="#/profile" data-nav="profile"><span class="ico s-dot"></span><span>Profile</span></a>
+      <div class="save-status" id="saveStatus"></div>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Course content: edit or add lessons in app/content/ -->
+  <script src="content/a1.js"></script>
+  <script src="content/a2.js"></script>
+  <script src="content/b1.js"></script>
+  <script src="content/b2.js"></script>
+  <script src="content/c1.js"></script>
+  <script src="content/a1-weeks1-4.js"></script>
+  <script src="content/a1-weeks5-7.js"></script>
+  <script src="content/syllabus.js"></script>
+  <script src="content/extras.js"></script>
+  <script src="content/vocabulary.js"></script>
+  <script src="content/skills.js"></script>
+  <!-- Cloud sync (optional — configured in js/config.js) -->
+  <script src="js/config.js"></script>
+  <script>if (window.PARCOURS_CONFIG && PARCOURS_CONFIG.supabaseUrl) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"><\/script>');</script>
+  <script src="js/sync.js"></script>
+  <!-- App -->
+  <script src="js/store.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/exercises.js"></script>
+  <script src="js/conjugate.js"></script>
+  <script src="js/app.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Your personal progress never goes to GitHub
+data/
+*.tmp
+.claude/settings.local.json

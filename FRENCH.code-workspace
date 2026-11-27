@@ -1,0 +1,19 @@
+{
+  "folders": [{ "path": "." }],
+  "settings": {
+    "editor.wordWrap": "on"
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "type": "node",
+        "request": "launch",
+        "name": "🇫🇷 Start Parcours (French)",
+        "program": "${workspaceFolder}/server.js",
+        "console": "integratedTerminal",
+        "serverReadyAction": { "pattern": "(https?://localhost:[0-9]+)", "uriFormat": "%s", "action": "openExternally" }
+      }
+    ]
+  }
+}
