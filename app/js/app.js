@@ -83,18 +83,18 @@
   }
 
   // ---------- Router ----------
-  navToggle.addEventListener('click', () => {
+  navToggle?.addEventListener('click', () => {
     navToggle.setAttribute('aria-expanded', navToggle.getAttribute('aria-expanded') !== 'true');
   });
   document.addEventListener('click', e => {
-    if (navToggle.getAttribute('aria-expanded') !== 'true') return;
+    if (navToggle?.getAttribute('aria-expanded') !== 'true') return;
     if (!nav.contains(e.target) || e.target.closest('a')) {
       navToggle.setAttribute('aria-expanded', 'false');
       if (nav.contains(e.target)) navToggle.focus();
     }
   });
   nav.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+    if (e.key === 'Escape' && navToggle?.getAttribute('aria-expanded') === 'true') {
       navToggle.setAttribute('aria-expanded', 'false');
       navToggle.focus();
     }
@@ -118,7 +118,7 @@
     if (!S().profile && !/^(welcome|placement|sync)/.test(path)) { location.hash = '#/welcome'; return; }
     const seg = path.split('/')[0] || 'dashboard';
     const navKey = { lesson: 'course', '': 'dashboard' }[seg] ?? seg;
-    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle?.setAttribute('aria-expanded', 'false');
     nav.querySelectorAll('[data-nav]').forEach(a => {
       if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');

@@ -18,6 +18,14 @@ self.addEventListener('fetch', e => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          return (await caches.match(req, { ignoreSearch: true })) ||
+            (await caches.match('./')) || (await caches.match('./index.html')) || Response.error();
+        }
+        return Response.error();
+      })
   );
 });
