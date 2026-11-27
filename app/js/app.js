@@ -5,6 +5,7 @@
   const navToggle = document.getElementById('navToggle');
   const S = () => Store.state;
   const { esc, speakBtn } = Ex;
+  const { guides = {}, scenes = {}, listening: guideStories = [], conversation: guideConversations = [] } = window.FRANCOPHONE || {};
   const LEVELS = Store.LEVELS;
   const LEVEL_NAMES = { A1: 'Débutant', A2: 'Élémentaire', B1: 'Intermédiaire', B2: 'Intermédiaire avancé', C1: 'Avancé' };
   const DAILY = { 20: 'Casual · ~10 min', 50: 'Regular · ~20 min', 100: 'Serious · ~40 min', 150: 'Intense · 1 h' };
@@ -102,7 +103,7 @@
 
   const routes = [
     [/^$/, dashboard], [/^welcome$/, welcome], [/^placement$/, placement],
-    [/^course$/, course], [/^lesson\/([\w-]+)$/, lesson],
+    [/^course$/, course], [/^lesson\/([\w-]+)$/, lesson], [/^guides(?:\/([\w-]+))?$/, guidesPage],
     [/^homework$/, homeworkList], [/^homework\/([\w-]+)$/, homework],
     [/^cards$/, cards], [/^cards\/review(?:\/(.+))?$/, review],
     [/^vocab$/, vocabList], [/^vocab\/([\w-]+)$/, vocabTheme],
@@ -115,9 +116,9 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     const path = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     if (/access_token=|error_description=|type=recovery/.test(path)) return; // handled at boot
-    if (!S().profile && !/^(welcome|placement|sync)/.test(path)) { location.hash = '#/welcome'; return; }
+    if (!S().profile && !/^(welcome|placement|sync|guides)(\/|$)/.test(path)) { location.hash = '#/welcome'; return; }
     const seg = path.split('/')[0] || 'dashboard';
-    const navKey = { lesson: 'course', '': 'dashboard' }[seg] ?? seg;
+    const navKey = { lesson: 'course', guides: 'course', '': 'dashboard' }[seg] ?? seg;
     navToggle?.setAttribute('aria-expanded', 'false');
     nav.querySelectorAll('[data-nav]').forEach(a => {
       if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page');
@@ -154,7 +155,8 @@
               <option value="test">I'm not sure — give me a placement test (5 min)</option>
               ${LEVELS.map(l => `<option value="${l}" ${p.level === l ? 'selected' : ''}>${l} — ${LEVEL_NAMES[l]}${l === 'A1' ? ' (complete beginner)' : ''}</option>`).join('')}
             </select></div>
-          <button class="btn primary mt">Continue →</button>
+          <div class="row mt"><button class="btn primary">Continue →</button>
+            ${Object.keys(guides).length ? '<a class="small" href="#/guides">Meet the guides</a>' : ''}</div>
         </form>
       </div>`;
     ['goals', 'interests'].forEach(k => view.querySelectorAll(`#${k} .choice`).forEach(c => c.onclick = () => {
@@ -198,6 +200,25 @@
   // =====================================================================
   // DASHBOARD
   // =====================================================================
+  function dailyGuide(st) {
+    if (!guideStories.length) return '';
+    const level = levelIdx(userLevel());
+    const nearby = guideStories.filter(story => [level, level - 1].includes(levelIdx(story.level)));
+    const pool = nearby.length ? nearby : byLevelFirst(guideStories);
+    const day = Date.parse(`${Store.today()}T00:00:00Z`) / 864e5;
+    const story = pool[day % pool.length];
+    const guide = guides[story.guide];
+    const conversation = st.listening[story.id] && guideConversations.find(item => item.guide === story.guide);
+    const activity = conversation || story;
+    const url = conversation ? `#/speaking/c/${activity.id}` : `#/listening/${activity.id}`;
+    return `<a class="list-item daily-guide" href="${url}">
+      ${guidePortrait(guide)}
+      <div class="grow"><b lang="fr">${esc(activity.title)}</b><div class="small muted">
+        ${conversation ? 'Talk with' : 'Listen to'} ${esc(guide.name)}
+      </div></div>
+    </a>`;
+  }
+
   function dashboard() {
     const st = S(), p = st.profile, due = SRS.due(st.cards), next = nextLesson(), hw = pendingHomework(), weak = weakTopics();
     const hour = new Date().getHours(), hello = hour < 18 ? 'Bonjour' : 'Bonsoir';
@@ -235,6 +256,7 @@
         ${hw.length ? `<a class="list-item" href="#/homework/${hw[0].id}"><span class="num-dot">✎</span><div class="grow"><div class="title"><b>Homework:</b> ${esc(hw[0].title)}</div><div class="muted small">${hw.length} assignment${hw.length > 1 ? 's' : ''} waiting</div></div><span class="pill todo">to do</span></a>` : ''}
         <a class="list-item" href="${skillLink[weakestSkill]}"><span class="num-dot">★</span><div class="grow"><div class="title"><b>Balance your skills:</b> ${SKILL_LABELS[weakestSkill]}</div><div class="muted small">Your least practised skill — a short session helps a lot</div></div></a>
         ${weak[0] ? `<a class="list-item" href="#/practice"><span class="num-dot">!</span><div class="grow"><div class="title"><b>Weak spot:</b> ${esc(topicName(weak[0].tag))}</div><div class="muted small">${Math.round(weak[0].acc * 100)}% accuracy — review your mistakes</div></div></a>` : ''}
+        ${dailyGuide(st)}
         ${themes[0] ? `<a class="list-item" href="#/vocab/${themes[0].id}"><span class="num-dot">${themes[0].icon}</span><div class="grow"><div class="title"><b>For you:</b> ${esc(themes[0].fr)}</div><div class="muted small">Vocabulary matched to your interests</div></div>${pill(themes[0].level)}</a>` : ''}
       </div>
 
@@ -267,7 +289,8 @@
     const total = SYLLABUS.reduce((s, w) => s + w.classes.length, 0);
     const curWeek = next ? weekOf(next.id)?.week : SYLLABUS.length;
     view.innerHTML = `<div class="page-head"><div class="eyebrow">Programme · 1 year · A1 → C1</div><h1>Classes</h1>
-      <p class="muted">${SYLLABUS.length} weeks · ${total} classes · 4 per week. Each class: lesson, vocabulary, practice and homework. ${COURSE.length} of ${total} are written so far — the rest are marked <span class="pill soon">soon</span>.</p></div>
+      <p class="muted">${SYLLABUS.length} weeks · ${total} classes · 4 per week. Each class: lesson, vocabulary, practice and homework. ${COURSE.length} of ${total} are written so far — the rest are marked <span class="pill soon">soon</span>.</p>
+      ${Object.keys(guides).length ? '<a class="btn small" href="#/guides">Meet the guides →</a>' : ''}</div>
       <div class="level-jump">${LEVELS.map(L => `<a href="#" data-jump="${L}" class="pill ${L}">${L}</a>`).join('')}</div>
       ${LEVELS.map(L => {
         const weeks = SYLLABUS.filter(w => w.level === L);
@@ -290,6 +313,75 @@
     if (cur && curWeek > 1) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 50);
   }
 
+  function guidePortrait(guide) {
+    const x = (guide.tile % 3) * 50, y = Math.floor(guide.tile / 3) * 50;
+    return `<span class="guide-portrait" aria-hidden="true" style="--portrait-x:${x}%;--portrait-y:${y}%"></span>`;
+  }
+
+  function guidesPage(id) {
+    const guide = guides[id];
+    if (!guide) {
+      view.innerHTML = `<a href="#/course" class="small">← Classes</a>
+        <div class="page-head mt"><h1>Meet the guides</h1><p class="muted">These fictional characters bring real places, people and traditions into your French lessons.</p></div>
+        <div class="grid g3">${Object.entries(guides).map(([key, person]) => `
+          <a class="card guide-tile" href="#/guides/${key}">
+            ${guidePortrait(person)}<span><strong>${esc(person.name)}</strong><span class="small muted">${esc(person.place)} · ${esc(person.role)}</span></span>
+          </a>`).join('')}</div>`;
+      return;
+    }
+
+    const lessons = COURSE.filter(l => scenes[l.id]?.guide === id);
+    view.innerHTML = `<a href="#/guides" class="small">← All guides</a>
+      <div class="card guide-profile mt">
+        <div class="guide-heading">${guidePortrait(guide)}
+          <div><p class="eyebrow">${esc(guide.place)} · ${esc(guide.role)}</p><h1>${esc(guide.name)}</h1></div>
+        </div>
+        <p class="mt">${esc(guide.bio)}</p>
+        <div class="row profile-practice">
+          <a class="btn primary" href="#/listening/guide-${id}">Listen to ${esc(guide.name.split(' ')[0])}</a>
+          <a class="btn" href="#/speaking/c/guide-${id}">Talk with ${esc(guide.name.split(' ')[0])}</a>
+        </div>
+      </div>
+      <h2>Lessons with ${esc(guide.name.split(' ')[0])}</h2>
+      <div class="card">${lessons.map(l => `<a class="list-item" href="#/lesson/${esc(l.id)}">
+        ${pill(l.level)}<div class="grow"><b>${esc(scenes[l.id].title)}</b><div class="small muted">${esc(l.title)}</div></div>
+      </a>`).join('')}</div>
+      <h2>Explore the references</h2>
+      <ul class="guide-sources">${guide.sources.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a></li>`).join('')}</ul>`;
+  }
+
+  function renderCultureScene(root, scene) {
+    const guide = guides[scene.guide];
+    const { q, o, a, e } = scene.check;
+    root.innerHTML = `<div class="guide-heading">${guidePortrait(guide)}<div>
+        <p class="small muted"><a href="#/guides/${scene.guide}">${esc(guide.name)}</a> · ${esc(guide.place)}</p>
+        <h2 lang="fr">${esc(scene.title)}</h2>
+      </div></div>
+      <div class="guide-quote">
+        <blockquote class="fr" lang="fr">${esc(scene.line)}</blockquote>
+        ${speakBtn(scene.line, 'Listen to the French dialogue', guide.voice)}
+      </div>
+      <details class="guide-details"><summary>English translation</summary><p>${esc(scene.translation)}</p></details>
+      <details class="guide-details"><summary>Quick check</summary>
+        <p>${esc(q)}</p>
+        <div class="options" role="group" aria-label="Answer choices">${o.map((answer, i) => `<button type="button" class="opt" data-choice="${i}" aria-pressed="false">${esc(answer)}</button>`).join('')}</div>
+        <div class="guide-feedback" role="status"></div>
+      </details>`;
+
+    const options = root.querySelectorAll('[data-choice]');
+    const feedback = root.querySelector('[role="status"]');
+    options.forEach(option => option.onclick = () => {
+      const correct = Number(option.dataset.choice) === a;
+      options.forEach(other => {
+        other.setAttribute('aria-pressed', other === option);
+        other.classList.toggle('right', other === option && correct);
+        other.classList.toggle('wrong', other === option && !correct);
+      });
+      feedback.className = `guide-feedback feedback ${correct ? 'ok' : 'near'}`;
+      feedback.textContent = correct ? e : 'Try again. Listen to the dialogue or open the translation for a hint.';
+    });
+  }
+
   function lesson(id) {
     const l = lessonById(id);
     if (!l) { view.innerHTML = '<div class="empty">Class not found.</div>'; return; }
@@ -305,7 +397,10 @@
     const tab = view.querySelector('#tab');
     const tabs = {
       learn() {
-        tab.innerHTML = `<div class="card lesson-body">${l.body}</div><div class="row mt"><button class="btn primary" data-go="vocab">Next: vocabulary →</button></div>`;
+        const scene = scenes[id];
+        tab.innerHTML = `${scene ? '<section class="card culture-card" aria-label="French in context"></section>' : ''}
+          <div class="card lesson-body">${l.body}</div><div class="row mt"><button class="btn primary" data-go="vocab">Next: vocabulary →</button></div>`;
+        if (scene) renderCultureScene(tab.querySelector('.culture-card'), scene);
         // add 🔊 to examples
         tab.querySelectorAll('.ex').forEach(e => { const fr = e.childNodes[0]?.textContent?.trim(); if (fr) e.insertAdjacentHTML('afterbegin', speakBtn(fr) + ' '); });
       },
@@ -688,34 +783,67 @@
   // =====================================================================
   // LISTENING
   // =====================================================================
+  function guideActivities(activities, route, progress) {
+    return `<div class="grid g3">${byLevelFirst(activities).map(activity => {
+      const guide = guides[activity.guide], result = progress[activity.id];
+      return `<a class="card guide-tile guide-activity" href="${route}${activity.id}">
+        ${guidePortrait(guide)}
+        <span><strong lang="fr">${esc(activity.title)}</strong>
+          <span class="small muted">${esc(guide.name)} · ${activity.level}${result ? ` · best ${result.best}%` : ''}</span>
+        </span>
+      </a>`;
+    }).join('')}</div>`;
+  }
+
+  function guideActivityHeading(key, label, title) {
+    const guide = guides[key];
+    return `<div class="guide-heading mt">${guidePortrait(guide)}<div>
+      <p class="small muted">${label} <a href="#/guides/${key}">${esc(guide.name)}</a> · ${esc(guide.place)}</p>
+      <h1 lang="fr">${esc(title)}</h1>
+    </div></div>`;
+  }
+
   function listeningList() {
     const st = S();
     view.innerHTML = `<h1>Listening</h1><p class="muted">Dialogues and short texts read by a French voice. Listen first without reading, answer the questions, then do the dictation. Use 🐢 to slow down.</p>
       ${'speechSynthesis' in window ? '' : '<div class="feedback bad">Your browser has no speech synthesis. Use Edge or Chrome.</div>'}
+      ${guideStories.length ? `<h2>Stories with your guides</h2>${guideActivities(guideStories, '#/listening/', st.listening)}<h2>More listening practice</h2>` : ''}
       <div class="card mt">${byLevelFirst(SKILLS.listening).map(x => { const r = st.listening[x.id]; return `<a class="list-item" href="#/listening/${x.id}"><span class="num-dot ${r ? 'done' : ''}">${r ? '✓' : x.icon}</span><div class="grow"><div class="title"><b>${esc(x.title)}</b></div><div class="muted small">${x.lines.length > 1 ? 'Dialogue' : 'Monologue'} · ${x.questions.length} questions + dictation${r ? ` · best ${r.best}%` : ''}</div></div>${pill(x.level)}</a>`; }).join('')}</div>
       <h2>More listening</h2><div class="card"><p>Every vocabulary theme has a <b>listen</b> quiz, and every class has dictation exercises. For real-world audio, try <i>RFI Français facile</i>, <i>InnerFrench</i> (podcast) and <i>TV5Monde Apprendre</i>.</p></div>`;
   }
 
   function listeningItem(id) {
-    const x = SKILLS.listening.find(l => l.id === id);
+    const x = guideStories.find(l => l.id === id) || SKILLS.listening.find(l => l.id === id);
     if (!x) return;
+    const guide = guides[x.guide];
+    const hasAudio = 'speechSynthesis' in window;
     let rate = S().settings.ttsRate || 0.9, showText = false;
-    view.innerHTML = `<a href="#/listening" class="small">← Listening</a><div class="eyebrow mt">${x.level} · Listening</div><h1>${x.icon} ${esc(x.title)}</h1>
-      <div class="card"><div class="row"><button class="btn primary" id="play">▶ Play</button><button class="btn" id="stop">■ Stop</button>
+    view.innerHTML = `<a href="#/listening" class="small">← Listening</a>
+      ${guide ? guideActivityHeading(x.guide, 'Narrated by', x.title) : `<div class="eyebrow mt">${x.level} · Listening</div><h1>${x.icon} ${esc(x.title)}</h1>`}
+      <div class="card mt"><div class="row"><button class="btn primary" id="play" ${hasAudio ? '' : 'disabled'}>▶ Play</button><button class="btn" id="stop" ${hasAudio ? '' : 'disabled'}>■ Stop</button>
         <label class="row small">Speed <select class="input" id="spd" style="width:auto;padding:6px 10px"><option value="0.65">🐢 Slow</option><option value="0.9">Normal</option><option value="1.1">Fast</option></select></label>
-        <button class="btn" id="tx">Show transcript</button></div>
+        <button class="btn" id="tx" aria-controls="trans" aria-expanded="false">Show transcript</button></div>
         <div id="trans" class="mt" style="display:none"></div></div>
-      <h2>Comprehension</h2><div class="card" id="qs"></div>`;
+      <h2>Comprehension</h2><div class="card" id="qs"></div>
+      ${guide ? `<div class="row mt"><a class="btn" href="#/speaking/c/${id}">Talk with ${esc(guide.name.split(' ')[0])} →</a></div>` : ''}`;
     const spd = view.querySelector('#spd'); spd.value = rate >= 1 ? '1.1' : rate < 0.8 ? '0.65' : '0.9';
     spd.onchange = () => rate = +spd.value;
     const trans = view.querySelector('#trans');
-    trans.innerHTML = x.lines.map(([who, t], i) => `<p data-line="${i}" style="padding:4px 8px;border-radius:6px"><b class="muted">${who === 'N' ? '' : who + ' :'}</b> <span class="fr">${esc(t)}</span> ${speakBtn(t)}</p>`).join('');
-    view.querySelector('#tx').onclick = e => { showText = !showText; trans.style.display = showText ? '' : 'none'; e.target.textContent = showText ? 'Hide transcript' : 'Show transcript'; };
+    trans.innerHTML = x.lines.map(([who, t], i) => `<p data-line="${i}" style="padding:4px 8px;border-radius:6px"><b class="muted">${who === 'N' ? '' : who + ' :'}</b> <span class="fr" lang="fr">${esc(t)}</span> ${speakBtn(t, 'Listen to this line', guide?.voice)}</p>`).join('');
+    const transcriptButton = view.querySelector('#tx');
+    function toggleTranscript(visible) {
+      showText = visible;
+      trans.style.display = visible ? '' : 'none';
+      transcriptButton.textContent = visible ? 'Hide transcript' : 'Show transcript';
+      transcriptButton.setAttribute('aria-expanded', visible);
+    }
+    transcriptButton.onclick = () => toggleTranscript(!showText);
     view.querySelector('#stop').onclick = () => speechSynthesis.cancel();
     view.querySelector('#play').onclick = () => {
       speechSynthesis.cancel();
       x.lines.forEach(([who, t], i) => {
-        const u = Ex.utter(t, { rate, pitch: who === 'A' ? 1.15 : who === 'B' ? 0.85 : 1, voiceIndex: who === 'B' ? 1 : who === 'A' ? 0 : undefined });
+        const voice = guide?.voice || { pitch: who === 'A' ? 1.15 : who === 'B' ? 0.85 : 1, voiceIndex: who === 'B' ? 1 : who === 'A' ? 0 : undefined };
+        const u = Ex.utter(t, { ...voice, rate });
         u.onstart = () => trans.querySelectorAll('[data-line]').forEach(p => p.style.background = +p.dataset.line === i ? 'var(--bleu-soft)' : '');
         speechSynthesis.speak(u);
       });
@@ -723,13 +851,14 @@
     const list = [...x.questions, ...x.dictation.map(d => ({ t: 'listen', a: d }))];
     Ex.run(view.querySelector('#qs'), list, {
       title: 'Questions',
+      voice: guide?.voice,
       onDone(score) {
         const r = S().listening[id] || (S().listening[id] = { best: 0, attempts: 0 });
         r.best = Math.max(r.best, score); r.attempts++;
         const xp = 10 + Math.round(score / 5);
         Store.addXP(xp, 'listening'); Store.save();
         view.querySelector('#qs').innerHTML = resultCard(score, xp, `<p>Now read the transcript and shadow it (repeat along with the audio) to boost your speaking too.</p><a class="btn primary" href="#/listening">More listening</a>`);
-        showText = true; trans.style.display = '';
+        toggleTranscript(true);
       },
     });
   }
@@ -741,6 +870,7 @@
     const st = S();
     view.innerHTML = `<h1>Speaking</h1><p class="muted">Practise pronunciation and real conversation. Parcours listens through your microphone and compares what it heard with the target.</p>
       ${Ex.canListen ? '' : '<div class="feedback near">Speech recognition works in <b>Microsoft Edge</b> or <b>Google Chrome</b>. In other browsers you can still listen, repeat, and rate yourself.</div>'}
+      ${guideConversations.length ? `<h2>Talk with your guides</h2>${guideActivities(guideConversations, '#/speaking/c/', st.speaking)}` : ''}
       <h2>Pronunciation drills</h2><div class="grid g3">${SKILLS.pronunciation.map(p => { const r = st.speaking[p.id]; return `<a class="card" href="#/speaking/p/${p.id}" style="text-decoration:none;color:inherit"><div class="row spread"><b>${esc(p.title)}</b>${pill(p.level)}</div><p class="muted small mt">${stripHTML(p.tip).slice(0, 80)}…</p>${r ? `<span class="pill done">best ${r.best}%</span>` : ''}</a>`; }).join('')}</div>
       <h2>Read aloud</h2><div class="card"><a class="list-item" href="#/speaking/read"><span class="num-dot">📖</span><div class="grow"><div class="title"><b>Sentences from your classes</b></div><div class="muted small">Read sentences from classes you've completed — great for fluency</div></div></a></div>
       <h2>Conversation</h2><p class="muted small">The app asks a question out loud; answer freely. You'll see your transcript, key words you used, and a model answer.</p>
@@ -772,14 +902,16 @@
     speakRun('read-aloud', Ex.shuffle(pool).slice(0, 8), 'Read aloud', '#/speaking');
   }
   function speakingConvo(id) {
-    const c = SKILLS.conversation.find(x => x.id === id); if (!c) return;
-    view.innerHTML = `<a href="#/speaking" class="small">← Speaking</a><div class="eyebrow mt">${c.level} · Conversation</div>
-      <div class="card mt"><div class="row"><button class="speak" data-say="${esc(c.q)}" style="width:44px;height:44px;font-size:1.2rem">🔊</button><h2 class="fr" style="margin:0">${esc(c.q)}</h2></div>
+    const c = guideConversations.find(x => x.id === id) || SKILLS.conversation.find(x => x.id === id); if (!c) return;
+    const guide = guides[c.guide];
+    view.innerHTML = `<a href="#/speaking" class="small">← Speaking</a>
+      ${guide ? guideActivityHeading(c.guide, 'Talk with', c.title) : `<div class="eyebrow mt">${c.level} · Conversation</div>`}
+      <div class="card mt"><div class="guide-quote convo-prompt"><h2 class="fr" lang="fr">${esc(c.q)}</h2>${speakBtn(c.q, 'Listen to the question', guide?.voice)}</div>
         <p class="muted mt">${esc(c.en)}</p><p class="small">Try to use: ${c.hints.map(h => `<span class="pill B1" data-h="${esc(h)}">${esc(h)}</span>`).join(' ')}</p>
         <div class="row mt"><button class="btn primary" id="rec">🎙 Start answering</button><button class="btn" id="type">⌨ Type instead</button></div>
         <div id="out" class="mt"></div></div>`;
-    setTimeout(() => Ex.speak(c.q), 300);
     const out = view.querySelector('#out'), recBtn = view.querySelector('#rec');
+    setTimeout(() => { if (out.isConnected) Ex.speak(c.q, undefined, guide?.voice); }, 300);
     let r = null, transcript = '';
     function evaluate(text) {
       const l = Ex.norm(text);
@@ -793,7 +925,7 @@
       Store.addXP(xp, 'speaking'); Store.save();
       out.innerHTML = `<div class="feedback ${score >= 70 ? 'ok' : 'near'}"><b>You said (${words} words):</b><div class="explain fr">${esc(text)}</div>
         <div class="explain">Key words used: ${used.length}/${c.hints.length} · +${xp} XP</div></div>
-        <div class="card mt" style="background:var(--panel-2)"><div class="eyebrow">A possible answer ${speakBtn(c.model)}</div><p class="fr mt">${esc(c.model)}</p></div>
+        <div class="card mt" style="background:var(--panel-2)"><div class="eyebrow">A possible answer ${speakBtn(c.model, 'Listen to the model answer', guide?.voice)}</div><p class="fr mt" lang="fr">${esc(c.model)}</p></div>
         <div class="row mt"><button class="btn" id="again">Answer again</button><button class="btn" id="cp">📋 Copy for AI feedback</button><a class="btn primary" href="#/speaking">More conversation</a></div>`;
       out.querySelector('#again').onclick = () => speakingConvo(id);
       out.querySelector('#cp').onclick = async () => { try { await navigator.clipboard.writeText(`Question : ${c.q}\nMa réponse (transcription orale, niveau ${userLevel()}) : ${text}\n\nCorrige ma réponse, explique les erreurs en anglais et propose une version plus naturelle.`); toast('Copied — paste into Claude for feedback'); } catch (_) {} };

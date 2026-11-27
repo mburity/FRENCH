@@ -250,6 +250,41 @@ a.class-row:hover { background: var(--jaune-soft); transform: translate(-1px, -1
 }
 
 /* ---------- Lesson ---------- */
+.culture-card, .guide-profile, .guide-tile { border-radius: 18px; background: var(--bleu-soft); }
+.culture-card { margin-bottom: 22px; }
+.guide-portrait {
+  display: block; width: clamp(72px, 12vw, 104px); aspect-ratio: 1; flex: none;
+  background: var(--panel-2) url("images/guide-portraits.jpg") var(--portrait-x) var(--portrait-y) / 300% 300% no-repeat;
+  border: 2px solid var(--line); border-radius: 22%;
+}
+.guide-heading { display: flex; align-items: center; gap: clamp(12px, 2.4vw, 22px); }
+.guide-heading > div { min-width: 0; }
+.guide-heading h1, .guide-heading h2, .guide-heading p { margin: 0; }
+.guide-heading h1, .guide-heading h2 { margin-top: 6px; }
+.guide-quote {
+  display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; padding: 12px;
+  background: var(--panel); border-radius: 12px; border-left: 4px solid var(--bleu);
+}
+.guide-quote blockquote { flex: 1; min-width: 0; margin: 0; }
+.guide-details { margin-top: 9px; }
+.guide-details summary { padding: 9px 4px; cursor: pointer; }
+.guide-details > p { margin: 4px 0 10px; }
+.guide-details .opt { border-radius: 8px; }
+.guide-tile {
+  display: grid; gap: 12px; justify-items: start; text-decoration: none; color: inherit;
+}
+.guide-tile .guide-portrait { width: clamp(84px, 15vw, 124px); }
+.daily-guide .guide-portrait { width: clamp(40px, 9vw, 48px); }
+.guide-activity { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.guide-activity .guide-portrait { width: clamp(54px, 9vw, 70px); }
+.guide-tile:hover strong, .guide-tile:focus-visible strong { text-decoration: underline; }
+.guide-tile strong, .guide-tile .small { display: block; }
+.guide-sources { padding-left: 1.4em; }
+.guide-sources li + li { margin-top: 6px; }
+.convo-prompt { margin-top: 0; background: var(--panel-2); }
+.convo-prompt h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--serif); text-transform: none; line-height: 1.35; }
+.convo-prompt .speak { width: 44px; height: 44px; }
+
 .lesson-body { line-height: 1.65; }
 .lesson-body h3 { margin-top: 1.5em; text-transform: uppercase; font-size: 1rem; display: inline-block; background: var(--jaune); color: #111; padding: 3px 8px; border: 2px solid #111; }
 .lesson-body table { border-collapse: collapse; margin: .6em 0 1.1em; width: 100%; max-width: 600px; border: 2px solid var(--line); }

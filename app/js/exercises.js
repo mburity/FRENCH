@@ -56,19 +56,24 @@
     u.rate = opts.rate || st.ttsRate || 0.9;
     u.pitch = opts.pitch || 1;
     const pool = opts.voiceIndex !== undefined && voices.length > 1 ? voices : null;
-    const v = pool ? pool[opts.voiceIndex % pool.length] : (voices.find(v => v.name === st.voice) || voices.find(v => v.lang === 'fr-FR') || voices[0]);
-    if (v) u.voice = v;
+    const localVoice = opts.lang && voices.find(v => v.lang.toLowerCase() === opts.lang.toLowerCase());
+    const v = localVoice || (pool ? pool[opts.voiceIndex % pool.length] : (voices.find(v => v.name === st.voice) || voices.find(v => v.lang === 'fr-FR') || voices[0]));
+    if (v) { u.voice = v; if (localVoice) u.lang = v.lang; }
     return u;
   }
-  function speak(text, rate) {
+  function speak(text, rate, voice = {}) {
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
-    speechSynthesis.speak(utter(text, { rate }));
+    speechSynthesis.speak(utter(text, { ...voice, rate }));
   }
-  const speakBtn = (text, title = 'Listen') => `<button class="speak" title="${title}" data-say="${esc(text)}">🔊</button>`;
+  const voiceData = ({ lang, pitch } = {}) => `${lang ? ` data-lang="${esc(lang)}"` : ''}${pitch ? ` data-pitch="${pitch}"` : ''}`;
+  const speakBtn = (text, title = 'Listen', voice) => `<button type="button" class="speak" title="${esc(title)}" aria-label="${esc(title)}" data-say="${esc(text)}"${voiceData(voice)}>🔊</button>`;
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-say]');
-    if (b) { e.stopPropagation(); speak(b.dataset.say, b.dataset.rate ? +b.dataset.rate : undefined); }
+    if (b) {
+      e.stopPropagation();
+      speak(b.dataset.say, +b.dataset.rate || undefined, { lang: b.dataset.lang, pitch: +b.dataset.pitch || undefined });
+    }
   });
 
   // ---------- Speech recognition ----------
@@ -151,7 +156,7 @@
           <div class="row"><button class="btn primary ord-check">Check</button><button class="btn ord-reset">Reset</button></div>`;
       } else if (ex.t === 'listen') {
         body = `<div class="eyebrow">Listen and write what you hear</div>
-          <div class="row" style="margin:10px 0 14px">${speakBtn(ex.a)} <button class="btn small" data-say="${esc(ex.a)}" data-rate="0.6">🐢 Slow</button></div>
+          <div class="row" style="margin:10px 0 14px">${speakBtn(ex.a, 'Listen to the dictation', opts.voice)} <button class="btn small" data-say="${esc(ex.a)}" data-rate="0.6"${voiceData(opts.voice)}>🐢 Slow</button></div>
           <form class="check-form"><input class="answer-input" autocomplete="off" spellcheck="false" placeholder="Écrivez ici…">${accentBar()}
           <div class="row"><button class="btn primary">Check</button></div></form>`;
       } else if (ex.t === 'speak') {
